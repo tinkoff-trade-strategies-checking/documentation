@@ -8,7 +8,7 @@
 
 | Репозиторий | За что отвечает |
 |---|---|
-| `frontend` | Интерфейс на Angular и Taiga UI: запуск сессий, плеер, редактор стратегий, каталог, отчёты и сравнение результатов. |
+| `frontend` | Интерфейс на Angular и Taiga UI: запуск сессий (режим «Базовый / Профи», опциональный фоновый алгоритм), плеер и рисование на графике, раздел `/instruments` (справочники, калькуляторы, скринер, события, алерты), редактор стратегий и оптимизатор параметров (`workshop-optimizer`), отчёты и сравнение результатов. |
 | `backend` | Сервер на Java, Spring Boot и Spring Modulith: пользователи, сессии, стратегии, фоновые задания, хранение результатов и API для интерфейса. |
 | `core` | Симуляция на C++20: виртуальное время, исполнение заявок, портфель, издержки, прогоны и финансовые расчёты. Здесь же остаётся Simulation Worker — gRPC-сервер, через который бэкенд обращается к вычислениям. |
 | `dsl` | C++20-библиотека (CMake, стиль LLVM): описание языка, разбор текста стратегии, линтер, проверки, функции языка, интерпретатор и тесты; подключается к `core`. |
@@ -54,13 +54,13 @@ flowchart TD
 | Модуль | Задача |
 |---|---|
 | `api` | Общие правила HTTP API, безопасность и обработка ошибок. |
-| `identity` | Учётные записи и вход пользователя. |
+| `identity` | Учётные записи, вход пользователя (включая гостевой вход `POST /api/v1/auth/guest`) и настройки интерфейса (`PATCH /api/v1/me/preferences`, `uiMode`: `beginner` / `pro`). |
 | `config` | Общие настройки приложения. |
 | `worker` | Связь с Simulation Worker по gRPC, передача заданий и результатов. |
-| `marketdata` | Каталог бумаг и доступной истории; подбор отрезка выбранной категории периода. Саму категорию (σ/MDD) считает `core`, `marketdata` передаёт результат. |
-| `workshop` | Черновики стратегий, публикация неизменяемых версий, форки и скрытие из каталога. Передача стратегии на проверку и сохранение диагностик. |
-| `sessions` | Ручная торговля: журнал команд, виртуальное время, плеер, слепой режим, завершение и воспроизведение. |
-| `simulation` | Очередь вычислительных заданий, прогоны алгоритмов и повтор прогона. Задание может продолжаться после закрытия вкладки. |
+| `marketdata` | Каталог бумаг и доступной истории, фундаментальные показатели (`/api/v1/papers/{ticker}/fundamentals`), справочники и калькуляторы раздела `/api/v1/instruments/**` (облигации/НКД/YTM, БПИФ/ETF, валюты, ФОРТС, дивиденды T+1, НДФЛ/ИИС, DCA/TWR/XIRR, скринер, календарь событий) и подбор отрезка выбранной категории периода. Саму категорию (σ/MDD) считает `core`, `marketdata` передаёт результат. |
+| `workshop` | Черновики стратегий, публикация неизменяемых версий, форки и управление видимостью (`public`, `closed`, `hidden`, мягкое удаление `deleted`). Передача стратегии на проверку и сохранение диагностик. |
+| `sessions` | Ручная торговля: журнал команд, виртуальное время, плеер, слепой режим, опциональный фоновый алгоритм (`compareWithAlgorithm`), дневной лимит убытка (`dailyLossLimitPct`), пользовательские алерты (`/api/v1/alerts`), завершение и воспроизведение. |
+| `simulation` | Очередь вычислительных заданий, прогоны алгоритмов (в т. ч. пакетное сравнение `POST /api/v1/runs/compare` и `dailyLossLimitPct`) и повтор прогона. Задание может продолжаться после закрытия вкладки. |
 | `analysis` | Отчёты, история, каталог алгоритмов, сравнение результатов, разбор расхождений и выгрузка CSV/XLSX. |
 
 ## Границы модулей
@@ -75,7 +75,7 @@ flowchart TD
 | Хранилище | Что хранится и кто обращается |
 |---|---|
 | PostgreSQL | Пользователи, стратегии и их версии, сессии, команды, фоновые задания, результаты и отчёты. С базой работает бэкенд. |
-| ClickHouse | Локальная история минутных свечей, дневной ряд IMOEX, дневной ряд ставки RUONIA (`ruonia`), справочник бумаг `securities` (сектор, размер лота, шаг цены) и торговый календарь. Бэкенд читает каталог и покрытие, ядро — историю для симуляции. |
+| ClickHouse | Локальная история минутных свечей, таблица метаданных `candle_day_stats` (с MV `candle_day_stats_mv` для чтения доступных интервалов и торговых дней без полного скана `candles`), дневной ряд IMOEX, дневной ряд ставки RUONIA (`ruonia`), справочник бумаг `securities` (сектор, размер лота, шаг цены) и торговый календарь. Бэкенд читает каталог и покрытие; ядро (`ClickHouseBarSource` и `TimelineCache`) читает историю с кэшированием метаданных снапшота, доступных интервалов, баров (LRU), предыдущего торгового дня календаря и шкал (с singleflight/coalescing), загружая период с прогревом одним батч-запросом по HTTP keep-alive и потоковому TSV. |
 
 Данные MOEX загружаются в ClickHouse командой backend (модуль `marketdata`, профиль `import`, backend#7) — каждый запуск создаёт новый неизменяемый снапшот (ФТ-4, INV-5); через REST загрузка не доступна. Во время торговли источником данных служит локальный архив. Бэкенд и ядро обращаются к нему только для чтения.
 
@@ -86,7 +86,7 @@ flowchart TD
 | Связь | Как передаются данные | Где описан контракт |
 |---|---|---|
 | Интерфейс ↔ бэкенд | REST для команд и запросов, SSE для событий | `backend/api/openapi.yaml` |
-| Бэкенд ↔ Simulation Worker | gRPC: `Ping`, `CheckStrategy` (статическая проверка и линтер DSL для `workshop`), `RunStrategy` (потоковый прогон DSL-стратегии на истории с прогрессом `RunProgress` и итогом `RunResult`, ФТ-14, UC-14/UC-18, core#67), `AnalyzeDivergences` (разбор расхождений человека и алгоритмов, ФТ-18…20, с `AlgorithmPortfolio`, стабильным `seq`, `cost_percent` и пропущенными прибыльными сделками `missed_profitable`, core#57), `ReplaySession` (воспроизведение журнала и отчёт; `blind = true` — слепой вид `blind_view`), `GetBars` (бары), `EstimateOrder` (оценка заявки; перевод слепых цен `OrderSpec.is_blind_price` → рублёвая заявка `resolved_order` для журнала), `ClassifyPeriods` (σ, MDD и категория окон периода); пары FIFO — `Report.round_trips`; производные величины для экранов (проценты от начального капитала, underwater, дни просадки, изменения цен бумаг, `current_day`) — в ответе `ReplaySession` (core#54) | `core/proto/` (копия в `backend`) |
+| Бэкенд ↔ Simulation Worker | gRPC: `Ping`, `CheckStrategy` (статическая проверка и линтер DSL для `workshop`), `RunStrategy` (потоковый прогон DSL-стратегии на истории с прогрессом `RunProgress` и итогом `RunResult`, ФТ-14, UC-14/UC-18, core#67), `AnalyzeDivergences` (разбор расхождений человека и алгоритмов, ФТ-18…20, с `AlgorithmPortfolio`, стабильным `seq`, `cost_percent` и пропущенными прибыльными сделками `missed_profitable`, core#57), `ReplaySession` (воспроизведение журнала и отчёт; `blind = true` — слепой вид `blind_view`), `GetBars` (бары), `EstimateOrder` (оценка заявки; перевод слепых цен `OrderSpec.is_blind_price` → рублёвая заявка `resolved_order` для журнала; остаток и позиция `available_cash` / `position_lots`), `ClassifyPeriods` (σ, MDD и категория окон периода); пары FIFO — `Report.round_trips`; производные величины для экранов (проценты от начального капитала, underwater, дни просадки, изменения цен бумаг, `current_day`, core#54); опциональные `MarginConfig` и `ExecutionRules` в `MarketSpec`, а также `IOC`/`FOK`, `display_lots` и `auction_only` в `OrderSpec` (core#86, core#87; по умолчанию в `backend` отключены); кривые и доходности бенчмарков `buy_hold_equity`/`buy_hold_return_pct` и `ruonia_equity`/`ruonia_return_pct` в `Report` (core#89); сообщения L2-стакана и ленты сделок `OrderBookSnapshot`/`TapePrint` (core#88) | `core/proto/` (копия в `backend`) |
 | Ядро ↔ логика DSL | C++20-библиотека `dsl` (CMake, `-ffp-contract=off`, без `-ffast-math`): логический контракт `Check` / `Compile` / `Step` | `dsl.md` («Логический контракт core ↔ dsl») |
 
 ## Запуск, наблюдаемость и Kubernetes
@@ -97,6 +97,6 @@ flowchart TD
   - **vmagent → VictoriaMetrics (с VMUI):** сбор и хранение метрик `backend:8081/actuator/prometheus`, `postgres-exporter`, `clickhouse:9363/metrics`, `caddy:2019/metrics` и самих компонентов наблюдаемости;
   - **Vector → VictoriaLogs (с VLUI):** централизованный сбор и поиск по структурированным JSON-логам контейнеров;
   - **vmalert → Alertmanager:** вычисление правил алертинга (доступность сервисов, 5xx, p95-латентность, JVM heap/GC, доступность и соединения PostgreSQL/ClickHouse, здоровье сбора метрик) и маршрутизация уведомлений;
-  - **Grafana:** автоматический provisioning источников данных (VictoriaMetrics, VictoriaLogs, Alertmanager) и преднастроенные дашборды (JVM/HTTP бэкенда, PostgreSQL/ClickHouse, сводка логов и алертов);
+  - **Grafana:** автоматический provisioning источников данных (VictoriaMetrics, VictoriaLogs, Alertmanager) и преднастроенные дашборды (`backend-jvm-http.json`, `databases-postgres-clickhouse.json`, `logs-alerts-overview.json`, а также `sli-slo-sla-overview.json` для SLI/SLO/SLA по `backend#103`);
   - все веб-интерфейсы (`/grafana/`, `/vm/vmui/`, `/vl/select/vmui/`, `/vmalert/`, `/alertmanager/`) публикуются строго через Caddy по HTTPS с `basic_auth` (`Caddyfile.observability`), без открытия дополнительных портов на хосте (INV-10).
 - **Kubernetes (`backend#71`):** Kustomize-манифесты в `backend/deploy/k8s/` (`base/app`, `base/observability`, оверлеи `overlays/dev` и `overlays/prod`) описывают развёртывание приложения и полного стека наблюдаемости (включая Vector DaemonSet). Соблюдение INV-10 обеспечивается политиками `NetworkPolicy` (`default-deny-all` и явные allow-правила, в т. ч. доступ к `backend:8081` только для `vmagent`) и HTTPS-only Ingress (`cert-manager`, HSTS); рабочие нагрузки настроены с non-root `securityContext`, пробами, лимитами ресурсов, HPA/PDB и шаблонами секретов без прод-значений в git.

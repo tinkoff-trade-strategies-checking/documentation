@@ -8,6 +8,7 @@
 - [Продуктовые решения](decisions.md)
 - [DSL стратегий](dsl.md)
 - [Архитектура](architecture.md)
+- [Статус](status.md) — где мы, открытые вопросы и решения команды
 - [Wiki](https://github.com/tinkoff-trade-strategies-checking/documentation/wiki): Vision, Глоссарий
 
 Код: [frontend](https://github.com/tinkoff-trade-strategies-checking/frontend), [backend](https://github.com/tinkoff-trade-strategies-checking/backend), [core](https://github.com/tinkoff-trade-strategies-checking/core), [DSL](https://github.com/tinkoff-trade-strategies-checking/dsl).
@@ -15,10 +16,10 @@
 
 ## Проверка ссылок на тесты инвариантов
 
-`scripts/check-invariants.py` проверяет, что тесты из колонки «Проверка» в `invariants.md` существуют в `core` и `frontend`. Нужен Python 3, `core` и `frontend` лежат рядом с `documentation`:
+`scripts/check-invariants.py` проверяет, что тесты из колонки «Проверка» в `invariants.md` существуют в `core`, `frontend` и `backend`. Нужен Python 3, `core`, `frontend` и `backend` лежат рядом с `documentation`:
 
 ```
-python3 scripts/check-invariants.py [--core ../core] [--frontend ../frontend]
+python3 scripts/check-invariants.py [--core ../core] [--frontend ../frontend] [--backend ../backend]
 ```
 
 Ненайденные ссылки печатаются как `INV-N → ссылка`, код выхода 1. В CI — `.github/workflows/invariants.yml` (наблюдение, не обязательная проверка).

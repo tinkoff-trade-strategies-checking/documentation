@@ -1,16 +1,15 @@
 @startuml use-cases-data
-' Данные: загрузка снапшотов, архив минутных свечей, новости. Связи — по потокам в use-cases.md.
+' Данные: локальный архив, новости. Связи — по потокам в use-cases.md.
 !include _style.iuml
 title Данные
 
-actor "Оператор данных" as DataOp
+actor "Подготовка данных" as DataPrep
 actor "MOEX ISS" as ISS <<система>>
-actor "Источники истории\n(MOEX, MFD, архивы)" as HistSrc <<система>>
+actor "Сайт ЦБ РФ\n(RUONIA)" as CBR <<система>>
 actor "Источник новостей" as NewsSrc <<система>>
 
-rectangle "Подготовка данных" {
-  usecase "UC-25\nЗагрузить снапшот MOEX ISS" as UC25
-  usecase "UC-26\nИмпортировать архив минутных свечей" as UC26
+rectangle "Подготовка данных (вне приложения)" {
+  usecase "UC-26\nОднократно подготовить\nлокальный архив" as UC26
   usecase "UC-28\nСобрать и обезличить новости" as UC28 <<развитие>>
 }
 
@@ -20,14 +19,12 @@ rectangle "Платформа" {
   usecase "UC-27\nЧитать новости на арене" as UC27 <<развитие>>
 }
 
-DataOp --> UC25
-DataOp --> UC26
-UC25 --> ISS
-UC26 --> HistSrc
+DataPrep --> UC26
+UC26 --> ISS
+UC26 --> CBR
 UC28 --> NewsSrc
 
-UC2 ..> UC25 : использует\nснапшот и календарь
-UC2 ..> UC26 : использует\nархив минутных свечей
-UC14 ..> UC26 : использует\nархив минутных свечей
+UC2 ..> UC26 : использует\nлокальный архив
+UC14 ..> UC26 : использует\nлокальный архив
 UC27 ..> UC28 : использует
 @enduml
