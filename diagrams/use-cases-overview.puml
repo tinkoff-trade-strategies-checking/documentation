@@ -38,11 +38,11 @@ rectangle "Платформа" {
     usecase "UC-12\nНаписать стратегию на DSL" as UC12
     usecase "UC-13\nПроверить на чтение будущего" as UC13
     usecase "UC-14\nЗапустить прогон" as UC14
-    usecase "UC-16\nПодобрать параметры" as UC16
     usecase "UC-19\nОпубликовать версию" as UC19
     usecase "UC-20\nФоркнуть алгоритм" as UC20
     usecase "UC-21\nУправлять видимостью\nи мягко удалить" as UC21
     usecase "UC-31\nПакетно сравнить алгоритмы" as UC31
+    usecase "UC-34\nПодобрать параметры" as UC34
   }
   package "Инструменты" {
     usecase "UC-32\nСправочники, скринер\nи калькуляторы" as UC32
@@ -52,6 +52,7 @@ rectangle "Платформа" {
     usecase "UC-26\nОднократно подготовить\nлокальный архив" as UC26
   }
   package "Развитие" {
+    usecase "UC-16\nПроверить на окнах\n(walk-forward)" as UC16 <<развитие>>
     usecase "UC-27\nЧитать новости на арене" as UC27 <<развитие>>
     usecase "UC-28\nСобрать и обезличить новости" as UC28 <<развитие>>
     usecase "UC-29\nСинтетический рынок" as UC29 <<развитие>>
@@ -88,6 +89,7 @@ Author --> UC21
 User --> UC31
 User --> UC32
 User --> UC33
+Author --> UC34
 
 DataPrep --> UC26
 UC26 --> ISS
