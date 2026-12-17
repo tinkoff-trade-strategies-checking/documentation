@@ -7,9 +7,9 @@ title Т-Инвестиции: юзкейсы (обзор)
 actor "Пользователь" as User
 actor "Трейдер" as Trader
 actor "Автор алгоритма" as Author
-actor "Оператор данных" as DataOp
+actor "Подготовка данных" as DataPrep
 actor "MOEX ISS" as ISS <<система>>
-actor "Источники истории" as HistSrc <<система>>
+actor "Сайт ЦБ РФ\n(RUONIA)" as CBR <<система>>
 actor "Источник новостей" as NewsSrc <<система>>
 
 Trader --|> User
@@ -42,9 +42,8 @@ rectangle "Платформа" {
     usecase "UC-20\nФоркнуть алгоритм" as UC20
     usecase "UC-21\nСкрыть из каталога" as UC21
   }
-  package "Данные" {
-    usecase "UC-25\nЗагрузить снапшот MOEX ISS" as UC25
-    usecase "UC-26\nИмпортировать архив минутных свечей" as UC26
+  package "Данные (вне приложения)" {
+    usecase "UC-26\nОднократно подготовить\nлокальный архив" as UC26
   }
   package "Развитие" {
     usecase "UC-16\nWalk-forward" as UC16 <<развитие>>
@@ -82,9 +81,8 @@ Author --> UC19
 Author --> UC20
 Author --> UC21
 
-DataOp --> UC25
-DataOp --> UC26
-UC25 --> ISS
-UC26 --> HistSrc
+DataPrep --> UC26
+UC26 --> ISS
+UC26 --> CBR
 UC28 --> NewsSrc
 @enduml
