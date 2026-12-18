@@ -13,14 +13,16 @@ rectangle "Мастерская" {
   usecase "UC-19\nОпубликовать версию" as UC19
   usecase "UC-13\nПроверить на чтение будущего" as UC13
   usecase "UC-14\nЗапустить прогон" as UC14
-  usecase "UC-16\nWalk-forward" as UC16 <<развитие>>
+  usecase "UC-16\nПроверить на окнах\n(walk-forward)" as UC16 <<развитие>>
   usecase "UC-18\nПовторить прогон" as UC18
   usecase "UC-17\nВыбрать тип периода" as UC17
   usecase "UC-29\nСинтетический рынок" as UC29 <<развитие>>
   usecase "UC-30\nПополнения (DCA)" as UC30 <<развитие>>
   usecase "UC-8\nПолучить и выгрузить отчёт" as UC8
-  usecase "UC-21\nСкрыть из каталога" as UC21
+  usecase "UC-21\nУправлять видимостью\nи мягко удалить" as UC21
   usecase "UC-22\nВыбрать алгоритмы в каталоге" as UC22
+  usecase "UC-31\nПакетно сравнить алгоритмы" as UC31
+  usecase "UC-34\nПодобрать параметры" as UC34
 }
 
 Author --> UC12
@@ -28,18 +30,24 @@ Author --> UC14
 Author --> UC16
 Author --> UC19
 Author --> UC21
+Author --> UC34
 User --> UC18
 User --> UC22
+User --> UC31
 
 UC14 ..> UC13 : <<include>>
 UC19 ..> UC13 : <<include>>
 UC16 ..> UC14 : <<include>>
+UC34 ..> UC14 : <<include>>
 UC18 ..> UC14 : <<include>>
 UC20 ..> UC12 : <<include>>
+UC31 ..> UC17 : <<include>>
+UC31 ..> UC22 : <<include>>
+UC31 ..> UC8 : <<include>>
 
 User --> UC17
 UC14 ..> UC17 : <<include>>
-UC20 .> UC22 : <<extend>>
+UC20 .> UC22 : <<extend>>\n[не чужой closed]
 UC29 .> UC14 : <<extend>>
 UC30 .> UC14 : <<extend>>
 
